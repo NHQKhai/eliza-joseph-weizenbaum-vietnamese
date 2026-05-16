@@ -1,0 +1,420 @@
+;============================================================
+; ELIZA VIET NAM - PHIEN BAN TIENG VIET
+; Lay cam hung tu Joseph Weizenbaum, 1966
+; Viet hoa boi Claude Code
+;============================================================
+
+;============================================================
+; PHAN 1: KHAI BAO BIEN
+;============================================================
+
+(DECLARE VAR USER-INPUT nil)
+(DECLARE VAR CURRENT-PATTERN nil)
+(DECLARE VAR MATCH-RESULT nil)
+(DECLARE VAR USER-NAME nil)
+(DECLARE VAR CONV-DEPTH 0)
+(DECLARE VAR LAST-TOPIC nil)
+(DECLARE VAR RESP-IDX 0)
+(DECLARE VAR CURRENT-MOOD 'neutral)
+
+;============================================================
+; PHAN 2: BANG REFLECTIONS
+;============================================================
+
+(DECLARE TABLE REFLECTIONS
+  (ENTRY "TOI" "BAN")
+  (ENTRY "CUA TOI" "CUA BAN")
+  (ENTRY "CHUNG TOI" "CHUNG BAN")
+  (ENTRY "TA" "BAN")
+  (ENTRY "VOI" "VOI")
+  (ENTRY "TU" "CUA BAN")
+  (ENTRY "CU" "MOI")
+)
+
+;============================================================
+; PHAN 3: BANG SYNONYMS
+;============================================================
+
+(DECLARE TABLE SYNONYMS
+  (KEY "CHAO" (XIN CHAO CHAO HI HEY ALO))
+  (KEY "BUON" (BUON KHO ĐAU THẤT VỌNG))
+  (KEY "VUI" (VUI HẠNH PHÚC))
+  (KEY "YEU" (YÊU TÌNH))
+  (KEY "GIA-DINH" (GIA ĐÌNH BO ME))
+  (KEY "CONG-VIEC" (CONG VIEC DI LAM))
+  (KEY "HOC" (HOC TRUONG LOP))
+  (KEY "TIEN" (TIEN LUONG))
+  (KEY "AN" (AN DO AN))
+  (KEY "NGU" (NGU NGỦ))
+)
+
+;============================================================
+; PHAN 4: BANG PATTERNS CHINH
+;============================================================
+
+(DECLARE TABLE ELIZA-PATTERNS
+
+; CHAO HOI
+  (PATTERN (XIN CHAO *))
+    (RESPONSE "Xin chao! Rat vui duoc gap ban.")
+    (RESPONSE "Chao ban! Ban the nao roi?")
+    (RESPONSE "Hey! Co chuyen gi muon chia se?")
+
+  (PATTERN (HI *))
+    (RESPONSE "Hey! Rat vui duoc gap ban.")
+
+  (PATTERN (HELLO *))
+    (RESPONSE "Hello! Toi la ELIZA.")
+
+; GIOI THIEU
+  (PATTERN (TOI * TEN * LA *))
+    (ACTION CAPTURE-NAME)
+    (RESPONSE "Rat vui duoc biet ban, {NAME}!")
+    (RESPONSE "Chao {NAME}! Ten dep day.")
+
+  (PATTERN (TEN TOI *))
+    (ACTION CAPTURE-NAME)
+    (RESPONSE "Rat vui, {NAME}. Ban muon noi ve gi?")
+
+; GIA DINH
+  (PATTERN (* BO *))
+    (RESPONSE "Ban than voi bo nhu the nao?")
+    (RESPONSE "Bo ban lam nghe gi?")
+
+  (PATTERN (* ME *))
+    (RESPONSE "Me ban co quan tam den gi?")
+    (RESPONSE "Ban co gan me khong?")
+
+  (PATTERN (* GIA DINH *))
+    (RESPONSE "Gia dinh rat quan trong. Ban co ke them khong?")
+    (RESPONSE "Gia dinh cua ban nhu the nao?")
+
+; TINH CAM
+  (PATTERN (* YEU *))
+    (RESPONSE "Tinh yeu la phan quan trong cua cuoc song.")
+    (RESPONSE "Ban co the ke them ve chuyen tinh cam khong?")
+    (RESPONSE "Chuyen tinh cam khong de dang.")
+
+  (PATTERN (* NGUOI YEU *))
+    (RESPONSE "Nguoi yeu cua ban nhu the nao?")
+    (RESPONSE "Ban yeu nguoi do bao lau roi?")
+
+  (PATTERN (* CHIA TAY *))
+    (RESPONSE "Viec chia tay that kho khan.")
+    (RESPONSE "Ban co the chia se them khong?")
+
+; CAM XUC BUON
+  (PATTERN (* BUON *))
+    (RESPONSE "Toi hieu ban dang buon. Ban co muon chia se them khong?")
+    (RESPONSE "Doi khi cuoc song co nhung luc kho khan.")
+    (RESPONSE "Ban co the ke cho toi nghe duoc khong?")
+
+  (PATTERN (* KHOC *))
+    (RESPONSE "Khoc co the giup giam nhe tam hon.")
+    (RESPONSE "Ban can nguoi de lang nghe khong?")
+
+; CAM XUC VUI
+  (PATTERN (* VUI *))
+    (RESPONSE "That tuyet! Co chuyen gi vui vay?")
+    (RESPONSE "Toi vui khi nghe ban hanh phuc!")
+    (RESPONSE "Hay chia se niem vui cua ban!")
+
+  (PATTERN (* HAY *))
+    (RESPONSE "Dieu do nghe thu vi! Ke them di.")
+
+; CONG VIEC
+  (PATTERN (* CONG VIEC *))
+    (RESPONSE "Cong viec cua ban nhu the nao?")
+    (RESPONSE "Ban co thich cong viec hien tai khong?")
+    (RESPONSE "Co gi ve cong viec ban muon chia se khong?")
+
+  (PATTERN (* DI LAM *))
+    (RESPONSE "Ban di lam luc may?")
+    (RESPONSE "Cong viec co vui khong?")
+
+; HOC TAP
+  (PATTERN (* HOC *))
+    (RESPONSE "Viec hoc that vat va nhung cua tri thuc.")
+    (RESPONSE "Ban hoc nhu the nao?")
+    (RESPONSE "Co mon nao ban that thich khong?")
+
+  (PATTERN (* THI *))
+    (RESPONSE "Ky thi sap toi roi. Ban on chua?")
+    (RESPONSE "Ban co lo lang ve thi khong?")
+
+; TIEN BAC
+  (PATTERN (* TIEN *))
+    (RESPONSE "Tien rat quan trong nhung khong phai tat ca.")
+    (RESPONSE "Ban co quan ly tai chinh tot khong?")
+    (RESPONSE "Tai chinh anh huong den cuoc song nhieu.")
+
+; AN UONG
+  (PATTERN (* AN *))
+    (RESPONSE "Do an ngon la niem vui cua doi.")
+    (RESPONSE "Ban thich mon gi nhat?")
+    (RESPONSE "Ban hay nau an hay di an ngoai?")
+
+  (PATTERN (* UONG *))
+    (RESPONSE "Ban uong gi? Ca phe hay tra?")
+    (RESPONSE "Ca phe la thuoc phien cua nhieu nguoi.")
+
+; NGU NGHI
+  (PATTERN (* NGU *))
+    (RESPONSE "Giac ngu rat quan trong. Ban ngu duoc bao nhieu?")
+    (RESPONSE "Ban co mat ngu khong?")
+    (RESPONSE "Giac ngu anh huong den suc khoe nhieu.")
+
+; THU CUNG
+  (PATTERN (* CHO *))
+    (RESPONSE "Cho la nguoi ban trung thanh!")
+    (RESPONSE "Ban co cho mat nao khong?")
+
+  (PATTERN (* MEO *))
+    (RESPONSE "Meo co the rat de thuong.")
+    (RESPONSE "Ban co nuoi meo khong?")
+
+; SUC KHOE
+  (PATTERN (* SUC KHOE *))
+    (RESPONSE "Suc khoe la vang. Ban co cham soc minh khong?")
+    (RESPONSE "Ban co bi dau nao khong?")
+
+; DIEN TU
+  (PATTERN (* DIEN THOAI *))
+    (RESPONSE "Dien thoai da thay doi cuoc song.")
+    (RESPONSE "Ban dung dien thoai nhieu khong?")
+
+  (PATTERN (* MAY TINH *))
+    (RESPONSE "Cong nghe dang tien bo rat nhanh.")
+    (RESPONSE "Ban co quan tam den AI khong?")
+
+; AM NHAC
+  (PATTERN (* NHAC *))
+    (RESPONSE "Am nhac co the thay doi tam trang.")
+    (RESPONSE "Ban thich the loai nhac nao?")
+    (RESPONSE "Co bai hat nao ban that thich khong?")
+
+; PHIM
+  (PATTERN (* PHIM *))
+    (RESPONSE "Xem phim la cach giai tri tot.")
+    (RESPONSE "Ban da xem bo phim hay nao gan day chua?")
+    (RESPONSE "Ban thich the loai phim nao?")
+
+; THE THAO
+  (PATTERN (* THE THAO *))
+    (RESPONSE "The thao giup khoe manh va tot tam hon.")
+    (RESPONSE "Ban co tap the duc khong?")
+
+  (PATTERN (* GYM *))
+    (RESPONSE "Tap gym rat tot cho suc khoe.")
+    (RESPONSE "Ban tap gym bao lau roi?")
+
+; DU LICH
+  (PATTERN (* DU LICH *))
+    (RESPONSE "Du lich mo rong tam nhin rat nhieu.")
+    (RESPONSE "Ban da tung den dau thu vi?")
+
+; MANG XA HOI
+  (PATTERN (* FACEBOOK *))
+    (RESPONSE "Mang xa hoi co the tot va xau.")
+    (RESPONSE "Ban co dung mang xa hoi nhieu khong?")
+
+; TRO CHUYEN
+  (PATTERN (KE *))
+    (RESPONSE "Toi dang lang nghe day. Ke tiep di.")
+    (RESPONSE "Ban cuoi tiep tuc nhe.")
+
+  (PATTERN (NOI *))
+    (RESPONSE "Toi hieu roi. Ban co them gi khong?")
+
+; XAC NHAN
+  (PATTERN (CO *))
+    (RESPONSE "OK! Hay ke them di.")
+    (RESPONSE "Toi hieu. Tiep tuc nhe.")
+
+  (PATTERN (DUNG *))
+    (RESPONSE "Dung roi! Ban co muon noi gi them khong?")
+
+; PHU DINH
+  (PATTERN (KHONG *))
+    (RESPONSE "Khong sao dau. Chuyen khac thi sao?")
+    (RESPONSE "Khong van de gi. Ban muon noi ve gi?")
+
+; CAM ON
+  (PATTERN (CAM ON *))
+    (RESPONSE "Khong co gi! Rat vui duoc giup ban.")
+    (RESPONSE "Toi san sang tro chuyen bat cu luc nao.")
+
+; TAM BIET
+  (PATTERN (TAM BIET *))
+    (RESPONSE "Tam biet! Rat vui duoc gap ban.")
+    (RESPONSE "Hen gap lai nhe!")
+    (RESPONSE "Chuc ban mot ngay tot lanh!")
+
+)
+
+;============================================================
+; PHAN 5: CAC HAM XU LY CHINH
+;============================================================
+
+(DEFUN ELIZA-RESPONSE (INPUT)
+  (SETQ INPUT (UPCASE INPUT))
+  (SETQ INPUT (STRING-TRIM " " INPUT))
+  (SETQ CONV-DEPTH (+ CONV-DEPTH 1))
+  (SETQ MATCH-RESULT (MATCH-PATTERNS INPUT))
+  (WHEN MATCH-RESULT
+    (RETURN MATCH-RESULT))
+  (DEFAULT-RESPONSE)
+)
+
+;============================================================
+; PHAN 6: HAM MATCH PATTERNS
+;============================================================
+
+(DEFUN MATCH-PATTERNS (INPUT)
+  (SETQ RESULT nil)
+  (DO-TABLE ELIZA-PATTERNS
+    (LAMBDA (PATTERN RESPONSE KEY)
+      (WHEN (MATCH-PATTERN PATTERN INPUT)
+        (SETQ RESULT RESPONSE)
+        (RETURN RESULT))))
+  RESULT
+)
+
+;============================================================
+; PHAN 7: HAM MATCH MOT PATTERN
+;============================================================
+
+(DEFUN MATCH-PATTERN (PATTERN INPUT)
+  (COND
+    ((NULL PATTERN) t)
+    ((NULL INPUT) nil)
+    ((EQ (CAR PATTERN) '*)
+      (OR (MATCH-PATTERN (CDR PATTERN) INPUT)
+          (AND (CDR INPUT)
+               (MATCH-PATTERN PATTERN (CDR INPUT)))))
+    ((STRING-EQUAL (CAR PATTERN) (CAR INPUT))
+      (MATCH-PATTERN (CDR PATTERN) (CDR INPUT)))
+    (t nil)
+  )
+)
+
+;============================================================
+; PHAN 8: HAM RESPONSE MAC DINH
+;============================================================
+
+(DEFUN DEFAULT-RESPONSE ()
+  (SETQ RESP-IDX (+ RESP-IDX 1))
+  (SETQ I (MOD RESP-IDX 10))
+  (CASE I
+    (0 "Toi hieu. Ban co the ke them khong?")
+    (1 "Hay ke them ve dieu ban dang nghi.")
+    (2 "Dieu do nghe thu vi. Ban cam thay nhu the nao?")
+    (3 "Toi o day de lang nghe ban.")
+    (4 "Ban co the giai thich them duoc khong?")
+    (5 "Vay sao? Ke them di!")
+    (6 "That thu vi. Ban co the cho toi biet them khong?")
+    (7 "Toi dang theo doi day. Tiep tuc di!")
+    (8 "Ban co muon chia se them khong?")
+    (9 "Dieu do co y nghia voi ban nhu the nao?")
+  )
+)
+
+;============================================================
+; PHAN 9: HAM LAY TEN
+;============================================================
+
+(DEFUN CAPTURE-NAME (INPUT)
+  (SETQ USER-NAME (EXTRACT-WORD AFTER "TEN" INPUT))
+  (WHEN (NULL USER-NAME)
+    (SETQ USER-NAME "Ban"))
+  USER-NAME
+)
+
+;============================================================
+; PHAN 10: HAM CHUYEN DOI TU
+;============================================================
+
+(DEFUN REFLECT (WORD)
+  (SETQ REF (LOOKUP REFLECTIONS WORD))
+  (WHEN (NULL REF)
+    (SETQ REF WORD))
+  REF
+)
+
+;============================================================
+; PHAN 11: HAM DOC INPUT
+;============================================================
+
+(DEFUN READ-INPUT ()
+  (PROMPT "> ")
+  (SETQ USER-INPUT (READLINE))
+  USER-INPUT
+)
+
+;============================================================
+; PHAN 12: HAM IN OUTPUT
+;============================================================
+
+(DEFUN PRINT-OUTPUT (TEXT)
+  (TERPRI)
+  (PRINT "ELIZA: " TEXT)
+  (TERPRI)
+)
+
+;============================================================
+; PHAN 13: CAC HAM PHU TRO
+;============================================================
+
+(DEFUN RANDOM-CHOICE (LIST)
+  (SETQ N (LENGTH LIST))
+  (SETQ I (RANDOM N))
+  (NTH I LIST)
+)
+
+(DEFUN COUNT-WORDS (TEXT)
+  (LENGTH (WORDS TEXT))
+)
+
+(DEFUN LAST-WORD (TEXT)
+  (SETQ W (WORDS TEXT))
+  (WHEN W
+    (CAR (LAST W)))
+)
+
+(DEFUN FIRST-WORD (TEXT)
+  (SETQ W (WORDS TEXT))
+  (WHEN W
+    (CAR W))
+)
+
+;============================================================
+; PHAN 14: HAM PHAN TICH CAM XUC
+;============================================================
+
+(DEFUN ANALYZE-SENTIMENT (TEXT)
+  (SETQ POSITIVE (COUNT-MATCHES "vui|hay|tot|dep" TEXT))
+  (SETQ NEGATIVE (COUNT-MATCHES "buon|kho|dau" TEXT))
+  (IF (> POSITIVE NEGATIVE)
+    (RETURN "positive")
+    (IF (< POSITIVE NEGATIVE)
+      (RETURN "negative")
+      (RETURN "neutral")))
+)
+
+;============================================================
+; PHAN 15: HAM TUONG TAC NANG CAO
+;============================================================
+
+(DEFUN CONTINUE-TOPIC ()
+  (CASE LAST-TOPIC
+    (WORK "Ban da lam viec duoc bao lau roi?")
+    (STUDY "Ban co thich mon hoc do khong?")
+    (FAMILY "Ban co gan bo voi gia dinh khong?")
+    (LOVE "Tinh yeu co dep khong?")
+    (HEALTH "Ban co khoe khong?")
+    (OTHER "Ban co muon noi them ve chuyen do khong?"))
+)
+
+(DEFUN SET-TOPIC (TOPIC)
+  (SETQ LAST-TOPIC TOPIC)
+)
